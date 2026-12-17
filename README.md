@@ -7,6 +7,31 @@ Shared logging setup for my own projects: console, file and GUI logging, with a 
 
 * * *
 
+Installation
+------------
+
+Each version is published as a wheel on the
+[Releases](https://github.com/bjorn-eirik-roald/roald-logging/releases) page.
+
+Add it to your project's `pyproject.toml`:
+
+```toml
+[project]
+dependencies = [
+    "roald_logging @ https://github.com/bjorn-eirik-roald/roald-logging/releases/download/v1.0.0/roald_logging-1.0.0-py3-none-any.whl",
+]
+```
+
+Or install it directly:
+
+```
+pip install https://github.com/bjorn-eirik-roald/roald-logging/releases/download/v1.0.0/roald_logging-1.0.0-py3-none-any.whl
+```
+
+To upgrade, change both version numbers in the URL to the new release.
+
+* * *
+
 Usage
 -----
 
@@ -72,3 +97,16 @@ Development
 pip install -e .[dev]
 pytest
 ```
+
+### Releasing a new version
+
+1. Update `version` in `pyproject.toml` and commit it.
+2. Push a tag with the same version, starting with `v`:
+
+```
+git push origin main
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+GitHub Actions then tests the package and publishes the wheel as a release. It stops if the tag and version differ.

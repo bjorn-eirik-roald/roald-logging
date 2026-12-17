@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]          # runs only when a tag starting with "v" is pushed
+
+permissions:
+  contents: write         # allows the workflow to create releases
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check tag matches pyproject version
+        run: |
+          python - <<'EOF'
+          import tomllib, sys
+          v = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          tag = "${{ github.ref_name }}"
+          if tag != f"v{v}":
+              sys.exit(f"Tag {tag} does not match pyproject version v{v}")
+          EOF
+
+      - name: Build wheel
+        run: |
+          pip install build
+          python -m build --wheel
+
+      - name: Test the built wheel
+        run: |
+          pip install dist/*.whl "pytest>=8"
+          pytest
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/*.whl --verify-tag --generate-notes

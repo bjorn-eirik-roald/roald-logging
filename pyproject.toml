@@ -24,6 +24,9 @@ classifiers = [
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
+[project.urls]
+Repository = "https://github.com/bjorn-eirik-roald/roald-logging"
+
 [tool.setuptools]
 package-dir = {"" = "src"}
 
