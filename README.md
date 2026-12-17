@@ -18,14 +18,14 @@ Add it to your project's `pyproject.toml`:
 ```toml
 [project]
 dependencies = [
-    "roald_logging @ https://github.com/bjorn-eirik-roald/roald-logging/releases/download/v1.0.0/roald_logging-1.0.0-py3-none-any.whl",
+    "roald_logging @ https://github.com/bjorn-eirik-roald/roald-logging/releases/download/v1.1.0/roald_logging-1.1.0-py3-none-any.whl",
 ]
 ```
 
 Or install it directly:
 
 ```
-pip install https://github.com/bjorn-eirik-roald/roald-logging/releases/download/v1.0.0/roald_logging-1.0.0-py3-none-any.whl
+pip install https://github.com/bjorn-eirik-roald/roald-logging/releases/download/v1.1.0/roald_logging-1.1.0-py3-none-any.whl
 ```
 
 To upgrade, change both version numbers in the URL to the new release.
@@ -49,8 +49,10 @@ In the program's entry point:
 from roald_logging import LoggingManager
 
 with LoggingManager():
-    LOGGER.info("Hello")  # INFO[main]: Hello
+    LOGGER.info("Hello")  # INFO[my_script]: Hello
 ```
+
+Each line shows where it was logged: `module.function`, `module.Class.method`, or only `module` for code outside any function, as here. Only the last part of the module name is used.
 
 By default, this logs to the console only. `LoggingManager` takes over the root logger, so use one at a time.
 
@@ -105,8 +107,8 @@ pytest
 
 ```
 git push origin main
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 GitHub Actions then tests the package and publishes the wheel as a release. It stops if the tag and version differ.

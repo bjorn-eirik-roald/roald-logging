@@ -1,4 +1,6 @@
 import logging
+import subprocess
+import sys
 import threading
 
 import pytest
@@ -42,7 +44,7 @@ def test_default_logs_to_console_only(capsys, tmp_path, monkeypatch):
         log_from_function()
         LOGGER.debug("hidden")
     output = capsys.readouterr().err
-    assert "INFO[log_from_function]: from function\n" in output
+    assert "INFO[test_logging_manager.log_from_function]: from function\n" in output
     assert "hidden" not in output
     assert list(tmp_path.iterdir()) == []
 
@@ -53,9 +55,38 @@ def test_source_process_names():
         Worker().run()
         Worker.build()
         get_logger("custom name").info("other")
-    assert "INFO[Worker.run]: from method" in lines
-    assert "INFO[Worker.build]: from classmethod" in lines
-    assert "INFO[test_source_process_names]: other" in lines
+    assert "INFO[test_logging_manager.Worker.run]: from method" in lines
+    assert "INFO[test_logging_manager.Worker.build]: from classmethod" in lines
+    assert "INFO[test_logging_manager.test_source_process_names]: other" in lines
+
+
+SCRIPT = """
+from roald_logging import LoggingManager, get_logger
+LOGGER = get_logger(__name__)
+def main():
+    LOGGER.info("in function")
+with LoggingManager():
+    LOGGER.info("top level")
+    main()
+"""
+
+
+@pytest.mark.parametrize(
+    "file, command, name",
+    [
+        ("my_script.py", ["my_script.py"], "my_script"),
+        ("pkg/sub/mod.py", ["-c", "import pkg.sub.mod"], "mod"),
+        ("pkg/sub/mod.py", ["-m", "pkg.sub.mod"], "mod"),
+        ("my_app/__main__.py", ["-m", "my_app"], "my_app"),
+    ],
+)
+def test_module_names(tmp_path, file, command, name):
+    path = tmp_path / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(SCRIPT, encoding="utf-8")
+    result = subprocess.run([sys.executable, *command], cwd=tmp_path, capture_output=True, text=True, check=True)
+    assert f"INFO[{name}]: top level" in result.stderr
+    assert f"INFO[{name}.main]: in function" in result.stderr
 
 
 def test_report_file_requires_path():
@@ -100,8 +131,8 @@ def test_summary(capsys):
     summary = lines[2:]  # after the two messages above
     assert summary[0] == ""
     assert summary[1].endswith("WARNING=1, ERROR=1, CRITICAL=0")
-    assert summary[2].startswith("        • WARNING[test_summary]: ") and summary[2].endswith("100% of first\n        second")
-    assert summary[3].startswith("        • ERROR[test_summary]: ") and summary[3].endswith("bad")
+    assert summary[2].startswith("        • WARNING[test_logging_manager.test_summary]: ") and summary[2].endswith("100% of first\n        second")
+    assert summary[3].startswith("        • ERROR[test_logging_manager.test_summary]: ") and summary[3].endswith("bad")
     assert summary[4:] == [""]
     assert "Logging error" not in capsys.readouterr().err
 

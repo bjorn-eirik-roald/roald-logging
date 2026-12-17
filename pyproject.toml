@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roald_logging"
-version = "1.0.0"
+version = "1.1.0"
 description = "Shared logging setup for my own projects (unofficial)"
 authors = [{ name = "Bjørn-Eirik Roald", email = "bjorn-eirik.roald@nmbu.no" }]
 readme = "README.md"

@@ -101,7 +101,7 @@ class CallbackHandler(logging.Handler):
 
 class SourceProcessAutoFilter(logging.Filter):
     """
-    Adds the calling function or method name to log records as 'source_process'.
+    Adds the calling module and function or method to log records as 'source_process'.
     """
     def __init__(self, logger_module_name: str | None = None) -> None:
         super().__init__()
@@ -133,15 +133,28 @@ class SourceProcessAutoFilter(logging.Filter):
             frame = frame.f_back
         return fallback
 
-    @staticmethod
-    def _describe_frame(frame: FrameType) -> str:
-        """Return 'Class.method' for methods and class methods, or the function name otherwise."""
+    @classmethod
+    def _describe_frame(cls, frame: FrameType) -> str:
+        """Return 'module.Class.method', 'module.function', or only 'module' for code outside any function."""
+        module_name: str = cls._get_short_module_name(frame)
         function_name: str = frame.f_code.co_name
+        if function_name == "<module>":
+            return module_name
         if "self" in frame.f_locals:
-            return f"{type(frame.f_locals['self']).__name__}.{function_name}"
+            return f"{module_name}.{type(frame.f_locals['self']).__name__}.{function_name}"
         if isinstance(frame.f_locals.get("cls"), type):
-            return f"{frame.f_locals['cls'].__name__}.{function_name}"
-        return function_name
+            return f"{module_name}.{frame.f_locals['cls'].__name__}.{function_name}"
+        return f"{module_name}.{function_name}"
+
+    @staticmethod
+    def _get_short_module_name(frame: FrameType) -> str:
+        """Return the last part of the module name, or the file name for a script that is run directly."""
+        module_name: str = frame.f_globals.get("__name__", "")
+        if module_name != "__main__":
+            return module_name.split(".")[-1]
+        path: Path = Path(frame.f_code.co_filename)
+        # 'python -m package' runs package/__main__.py, where the folder name says more
+        return path.parent.name if path.stem == "__main__" else path.stem
 
 
 class ClearFormatAwareFormatter(logging.Formatter):
